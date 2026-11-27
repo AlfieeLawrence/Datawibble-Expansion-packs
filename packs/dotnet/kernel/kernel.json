@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/opt/dotnet-tools/dotnet-interactive",
+    "jupyter",
+    "--default-kernel",
+    "csharp",
+    "{connection_file}",
+    "--http-port-range",
+    "2048-3000"
+  ],
+  "display_name": ".NET (C#)",
+  "language": "C#"
+}

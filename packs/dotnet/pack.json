@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "dotnet",
+  "display_name": ".NET (C#, F#, PowerShell)",
+  "version": "1.0.0",
+  "kernel_spec": ".net-csharp",
+  "image_component": "kernel-dotnet",
+  "image_tag": "kernel-dotnet:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "C#",
+  "magic_names": [
+    "csharp",
+    "dotnet"
+  ],
+  "extensions": [
+    ".cs",
+    ".csx",
+    ".fsx"
+  ],
+  "runners": {},
+  "client": {
+    "installed": true,
+    "usage": "#load \"/opt/dw/dotnet/Dw.csx\"\nvar rows = Dw.Read(\"orders\");          // List<Dictionary<string, object?>>\nDw.Write(\"totals\", rows);\nDw.TempSave(\"totals\");",
+    "notes": "C# script shim; F# and PowerShell are available in the same kernel with #!fsharp / #!pwsh."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-csharp",
+    "pygments_lexer": "csharp"
+  },
+  "size_bytes": 0,
+  "notes": ".NET Interactive kernel. Uses the .NET runtime only (no SDK), so #r \"nuget:...\" package downloads are not available."
+}
