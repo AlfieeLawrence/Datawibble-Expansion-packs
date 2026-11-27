@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run a Scala 2.13 script or source file with the cached scala-compiler (no download).
+# The dw shim (dwpack.Dw) is on the classpath.
+set -eu
+[ $# -ge 1 ] || { echo "usage: dw-scala-run FILE.scala [args...]" >&2; exit 2; }
+exec java -Xss8m -cp "$(cat /opt/dw/scala/compiler.classpath)" scala.tools.nsc.MainGenericRunner \
+  -usejavacp -nc -cp /opt/dw/java/dw.jar "$@"

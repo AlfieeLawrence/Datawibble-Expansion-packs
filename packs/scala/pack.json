@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "scala",
+  "display_name": "Scala",
+  "version": "1.0.0",
+  "kernel_spec": "scala",
+  "image_component": "kernel-scala",
+  "image_tag": "kernel-scala:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Scala",
+  "magic_names": [
+    "scala"
+  ],
+  "extensions": [
+    ".scala",
+    ".sc"
+  ],
+  "runners": {
+    ".scala": "dw-scala-run {file}",
+    ".sc": "dw-scala-run {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "import dwpack.Dw\nval rows = Dw.read(\"orders\")   // java.util.List[java.util.Map[String,String]]\nDw.write(\"totals\", rows)\nDw.tempSave(\"totals\", null)",
+    "notes": "The same dw.jar as the Java pack is on the kernel classpath."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-scala",
+    "pygments_lexer": "scala"
+  },
+  "size_bytes": 0,
+  "notes": "Almond kernel (Scala 2.13) on a jlink-trimmed Temurin 21 runtime. import $ivy needs internet on the node."
+}
