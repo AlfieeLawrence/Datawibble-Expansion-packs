@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake JWT-shaped token used only by the offline smoke tests"
+regexes = ['''eyJhbGciOiJIUzI1NiJ9\.eyJzY29wZSI6Imtlcm5lbCJ9\.c21va2UtdGVzdC1vbmx5''']

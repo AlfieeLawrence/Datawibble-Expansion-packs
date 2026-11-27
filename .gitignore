@@ -1,0 +1,6 @@
+dist/
+*.dwpack
+*.dwpack.sha256
+*.tar.zst
+.smoke/
+.logs/
