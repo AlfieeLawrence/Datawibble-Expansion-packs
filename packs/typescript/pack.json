@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "typescript",
+  "display_name": "TypeScript",
+  "version": "1.0.0",
+  "kernel_spec": "tslab",
+  "image_component": "kernel-typescript",
+  "image_tag": "kernel-typescript:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "TypeScript",
+  "magic_names": [
+    "typescript",
+    "ts"
+  ],
+  "extensions": [
+    ".ts",
+    ".mts",
+    ".cts"
+  ],
+  "runners": {
+    ".ts": "node {file}",
+    ".mts": "node {file}",
+    ".cts": "node {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "import * as dw from \"dw\";\nconst rows = dw.read(\"orders\");\ndw.write(\"totals\", rows);\ndw.tempSave(\"totals\");",
+    "notes": "Same module as the JavaScript pack, with type declarations."
+  },
+  "syntax": {
+    "codemirror_mode": "text/typescript",
+    "pygments_lexer": "typescript"
+  },
+  "size_bytes": 0,
+  "notes": "tslab TypeScript kernel on Node.js 24 LTS; .ts files run with Node's built-in type stripping."
+}
