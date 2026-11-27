@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "php",
+  "display_name": "PHP",
+  "version": "1.0.0",
+  "kernel_spec": "php",
+  "image_component": "kernel-php",
+  "image_tag": "kernel-php:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "PHP",
+  "magic_names": [
+    "php"
+  ],
+  "extensions": [
+    ".php"
+  ],
+  "runners": {
+    ".php": "php {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "$rows = DW::read('orders');   // array of assoc arrays\nDW::write('totals', $rows);\nDW::tempSave('totals');",
+    "notes": "dw.php is auto-prepended, so DW:: is always available. <?php is optional in cells."
+  },
+  "syntax": {
+    "codemirror_mode": "php",
+    "pygments_lexer": "php"
+  },
+  "size_bytes": 0,
+  "notes": "PHP CLI runs each cell as a script; cells do not share variables."
+}

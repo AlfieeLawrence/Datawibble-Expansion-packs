@@ -1,0 +1,6 @@
+{
+  "argv": ["/usr/local/bin/python", "-m", "dwpack.kernel", "--config", "/etc/dwpack/runner.json", "-f", "{connection_file}"],
+  "display_name": "PHP",
+  "language": "php",
+  "interrupt_mode": "message"
+}

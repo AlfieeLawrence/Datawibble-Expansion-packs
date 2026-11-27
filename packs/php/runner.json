@@ -1,0 +1,11 @@
+{
+  "language": "php",
+  "display_name": "PHP",
+  "file_extension": ".php",
+  "mimetype": "text/x-php",
+  "codemirror_mode": "php",
+  "pygments_lexer": "php",
+  "banner": "PHP CLI. Each cell runs as a script; <?php is optional. DW:: is always loaded.",
+  "transform": "php-open-tag",
+  "steps": [["php", "{file}"]]
+}
