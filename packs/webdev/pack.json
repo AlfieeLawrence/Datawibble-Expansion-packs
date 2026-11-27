@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "webdev",
+  "display_name": "Web development (Node.js, PHP, shell)",
+  "version": "1.0.0",
+  "kernel_spec": "webdev",
+  "image_component": "kernel-webdev",
+  "image_tag": "kernel-webdev:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Shell",
+  "magic_names": [
+    "webdev"
+  ],
+  "extensions": [
+    ".sh",
+    ".js",
+    ".mjs",
+    ".ts",
+    ".php"
+  ],
+  "runners": {
+    ".sh": "bash {file}",
+    ".js": "node {file}",
+    ".mjs": "node {file}",
+    ".ts": "node {file}",
+    ".php": "php {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "# shell cells:  dw-exchange read orders --format json | node -e '...'\n# node:  const dw = require(\"dw\")\n# php:   DW::read('orders') (dw.php is auto-prepended)",
+    "notes": "Cells are bash scripts with node, npm, npx, php and composer on PATH."
+  },
+  "syntax": {
+    "codemirror_mode": "shell",
+    "pygments_lexer": "bash"
+  },
+  "size_bytes": 0,
+  "notes": "Toolchain pack for building and testing web code. Cells run as bash scripts; long-running dev servers are not proxied by the platform yet."
+}

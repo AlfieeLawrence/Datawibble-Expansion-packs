@@ -1,0 +1,10 @@
+{
+  "language": "bash",
+  "display_name": "Web dev (bash)",
+  "file_extension": ".sh",
+  "mimetype": "text/x-sh",
+  "codemirror_mode": "shell",
+  "pygments_lexer": "bash",
+  "banner": "Each cell runs as a bash script in your workspace with node, npm, npx, php and composer on PATH.",
+  "steps": [["bash", "-eo", "pipefail", "{file}"]]
+}
