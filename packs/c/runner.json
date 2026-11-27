@@ -1,0 +1,12 @@
+{
+  "language": "c",
+  "display_name": "C (tcc)",
+  "file_extension": ".c",
+  "mimetype": "text/x-csrc",
+  "codemirror_mode": "text/x-csrc",
+  "pygments_lexer": "c",
+  "banner": "C via the Tiny C Compiler. Each cell is a whole program; statements without main() are wrapped in one.",
+  "transform": "c-main",
+  "default_includes": ["#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "#include <math.h>", "#include <dw.h>"],
+  "steps": [["tcc", "-I/opt/dw/c", "-lm", "-run", "{file}"]]
+}

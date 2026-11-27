@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "c",
+  "display_name": "C",
+  "version": "1.0.0",
+  "kernel_spec": "c",
+  "image_component": "kernel-c",
+  "image_tag": "kernel-c:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "C",
+  "magic_names": [
+    "c"
+  ],
+  "extensions": [
+    ".c",
+    ".h"
+  ],
+  "runners": {
+    ".c": "tcc -I/opt/dw/c -lm -run {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "#include <dw.h>\nFILE *in = dw_read_csv(\"orders\");  /* CSV text, header first */\nFILE *out = dw_write_csv(\"totals\"); fprintf(out, \"id,total\\n1,9.5\\n\"); dw_close(out);\ndw_temp_save(\"totals\", NULL);",
+    "notes": "Header-only shim in /opt/dw/c; every cell is a whole program (statements are wrapped in main())."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-csrc",
+    "pygments_lexer": "c"
+  },
+  "size_bytes": 0,
+  "notes": "Tiny C compiler (tcc) runs each cell as a complete program; cells do not share variables."
+}
