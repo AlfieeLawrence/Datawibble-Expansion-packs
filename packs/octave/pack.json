@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "octave",
+  "display_name": "Octave (MATLAB-compatible)",
+  "version": "1.0.0",
+  "kernel_spec": "octave",
+  "image_component": "kernel-octave",
+  "image_tag": "kernel-octave:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Octave",
+  "magic_names": [
+    "octave"
+  ],
+  "extensions": [
+    ".m"
+  ],
+  "runners": {
+    ".m": "octave-cli --no-gui --quiet {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "rows = dw_read(\"orders\");   % struct array\ndw_write(\"totals\", rows);\ndw_temp_save(\"totals\");",
+    "notes": "dw_*.m functions are on the Octave path."
+  },
+  "syntax": {
+    "codemirror_mode": "octave",
+    "pygments_lexer": "octave"
+  },
+  "size_bytes": 0,
+  "notes": "GNU Octave with octave_kernel. Open-source MATLAB-compatible language; MATLAB itself cannot ship in a pack."
+}

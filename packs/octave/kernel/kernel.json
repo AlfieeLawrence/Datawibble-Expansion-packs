@@ -1,0 +1,7 @@
+{
+  "argv": ["/usr/local/bin/python", "-m", "octave_kernel", "-f", "{connection_file}"],
+  "display_name": "Octave",
+  "language": "octave",
+  "mimetype": "text/x-octave",
+  "env": {"OCTAVE_EXECUTABLE": "octave-cli"}
+}

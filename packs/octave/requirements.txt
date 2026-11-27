@@ -1,0 +1,25 @@
+# Pinned Python deps for the Octave kernel (resolved for CPython 3.13, amd64 and arm64).
+# Installed with --no-deps on top of common/requirements.txt, then checked with pip check.
+asttokens==3.0.2
+comm==0.2.3
+debugpy==1.8.22
+executing==2.3.0
+ipykernel==7.4.0
+ipython==9.19.1
+ipython-pygments-lexers==1.1.1
+jedi==0.20.1
+matplotlib-inline==0.2.2
+metakernel==1.0.7
+nest-asyncio2==1.7.4
+octave-kernel==1.1.1
+packaging==26.4
+parso==0.8.7
+pexpect==4.9.0
+prompt-toolkit==3.0.53
+psutil==7.2.2
+ptyprocess==0.7.0
+pure-eval==0.2.4
+pygments==2.21.0
+rpds-py==2026.9.1
+stack-data==0.6.3
+wcwidth==0.9.5
