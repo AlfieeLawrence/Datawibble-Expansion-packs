@@ -1,0 +1,125 @@
+name: build
+
+# Builds, smoke-tests and bundles each language pack that a push or pull request
+# touches (scripts/changed-packs.sh), and uploads the .dwpack as an artifact.
+# amd64 on every run; arm64 on GitHub's arm runners when the repository is public
+# (free there). Run "all" by hand from the Actions tab (workflow_dispatch).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "LICENSE"]
+  workflow_dispatch:
+    inputs:
+      packs:
+        description: 'Packs to build: "all" or space-separated ids'
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    outputs:
+      packs: ${{ steps.packs.outputs.packs }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Validate pack.json files and repo layout
+        run: python3 scripts/validate.py
+      - name: Leak check
+        run: bash scripts/leaks.sh
+      - name: Secrets scan (patterns + gitleaks)
+        run: GITLEAKS=1 bash scripts/secrets-scan.sh
+      - name: Shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Packs to build
+        id: packs
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ github.event.inputs.packs }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            if [ "$INPUT" = all ] || [ -z "$INPUT" ]; then packs="$(bash scripts/changed-packs.sh '')"
+            else packs="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' $INPUT)"; fi
+          elif [ "$EVENT" = pull_request ]; then
+            packs="$(bash scripts/changed-packs.sh "$PR_BASE" HEAD)"
+          else
+            packs="$(bash scripts/changed-packs.sh "$BEFORE" HEAD)"
+          fi
+          echo "packs=$packs" | tee -a "$GITHUB_OUTPUT"
+
+  pack:
+    needs: checks
+    if: needs.checks.outputs.packs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.checks.outputs.packs) }}
+        arch: [amd64, arm64]
+        exclude:
+          # arm64 runners are free only for public repositories.
+          - arch: ${{ github.event.repository.private && 'arm64' || 'none' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    name: ${{ matrix.id }} (${{ matrix.arch }})
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker-container
+      - name: Expose GitHub cache to buildx
+        uses: crazy-max/ghaction-github-runtime@v3
+      - name: Build
+        env:
+          CACHE_FROM: type=gha,scope=${{ matrix.id }}-${{ matrix.arch }}
+          CACHE_TO: type=gha,scope=${{ matrix.id }}-${{ matrix.arch }},mode=max
+          BASE_CACHE_FROM: type=gha,scope=base-${{ matrix.arch }}
+          BASE_CACHE_TO: type=gha,scope=base-${{ matrix.arch }},mode=max
+        run: bash scripts/build.sh ${{ matrix.id }}
+      - name: Smoke test
+        run: bash scripts/smoke.sh ${{ matrix.id }}
+      - name: Bundle
+        env:
+          DWPACK_SUFFIX: -linux-${{ matrix.arch }}
+        run: bash scripts/bundle.sh ${{ matrix.id }}
+      - name: Validate bundle
+        run: python3 scripts/validate.py --bundle dist/*.dwpack
+      - name: Sizes
+        run: |
+          ref="kernel-${{ matrix.id }}:$(python3 -c 'import json;print(json.load(open("packs/${{ matrix.id }}/pack.json"))["version"])')"
+          {
+            echo "### ${{ matrix.id }} (${{ matrix.arch }})"
+            echo "- image \`$ref\`: $(docker image inspect -f '{{.Size}}' "$ref") bytes"
+            for f in dist/*.dwpack; do echo "- \`$(basename "$f")\`: $(stat -c %s "$f") bytes"; done
+            echo '```json'; cat dist/smoke/${{ matrix.id }}.json; echo; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dwpack-${{ matrix.id }}-${{ matrix.arch }}
+          path: |
+            dist/*.dwpack
+            dist/*.dwpack.sha256
+            dist/smoke/*.json
+          compression-level: 0
+          retention-days: 14
+      - name: Smoke logs on failure
+        if: failure()
+        run: ls -la dist/smoke || true; cat dist/smoke/*.json || true

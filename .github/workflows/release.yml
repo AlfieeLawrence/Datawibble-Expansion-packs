@@ -1,0 +1,103 @@
+name: release
+
+# On a tag like v1.0.0: build, smoke-test and bundle every pack (amd64, plus arm64
+# when the repository is public) and attach the .dwpack files and their .sha256 to
+# a GitHub Release. bundle.sh refuses any asset of 2 GiB or more (GitHub's limit).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)publish
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      packs: ${{ steps.packs.outputs.packs }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - run: python3 scripts/validate.py && bash scripts/leaks.sh && GITLEAKS=1 bash scripts/secrets-scan.sh
+      - id: packs
+        run: echo "packs=$(bash scripts/changed-packs.sh '')" | tee -a "$GITHUB_OUTPUT"
+
+  pack:
+    needs: list
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.list.outputs.packs) }}
+        arch: [amd64, arm64]
+        exclude:
+          - arch: ${{ github.event.repository.private && 'arm64' || 'none' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    name: ${{ matrix.id }} (${{ matrix.arch }})
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker-container
+      - name: Expose GitHub cache to buildx
+        uses: crazy-max/ghaction-github-runtime@v3
+      - name: Build
+        env:
+          CACHE_FROM: type=gha,scope=${{ matrix.id }}-${{ matrix.arch }}
+          BASE_CACHE_FROM: type=gha,scope=base-${{ matrix.arch }}
+        run: bash scripts/build.sh ${{ matrix.id }}
+      - run: bash scripts/smoke.sh ${{ matrix.id }}
+      - name: Bundle
+        env:
+          DWPACK_SUFFIX: -linux-${{ matrix.arch }}
+        run: bash scripts/bundle.sh ${{ matrix.id }} && python3 scripts/validate.py --bundle dist/*.dwpack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.id }}-${{ matrix.arch }}
+          path: |
+            dist/*.dwpack
+            dist/*.dwpack.sha256
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+      - name: Check asset sizes and checksums
+        run: |
+          cd assets
+          ls -la
+          sha256sum -c *.sha256
+          for f in *.dwpack; do
+            [ "$(stat -c %s "$f")" -lt 2146435072 ] || { echo "$f is too large for a release asset"; exit 1; }
+          done
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Language packs $TAG" --generate-notes --verify-tag
+          gh release upload "$TAG" assets/*.dwpack assets/*.dwpack.sha256 --clobber
