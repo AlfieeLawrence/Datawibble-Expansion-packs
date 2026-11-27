@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "java",
+  "display_name": "Java",
+  "version": "1.0.0",
+  "kernel_spec": "java",
+  "image_component": "kernel-java",
+  "image_tag": "kernel-java:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Java",
+  "magic_names": [
+    "java"
+  ],
+  "extensions": [
+    ".java"
+  ],
+  "runners": {
+    ".java": "java {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "import dwpack.Dw;\nvar rows = Dw.read(\"orders\");   // List<Map<String,String>>\nDw.write(\"totals\", rows);\nDw.tempSave(\"totals\", null);",
+    "notes": "dw.jar is on the kernel classpath (JJAVA_CLASSPATH)."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-java",
+    "pygments_lexer": "java"
+  },
+  "size_bytes": 0,
+  "notes": "JJava (JShell) kernel on a jlink-trimmed Temurin 21 runtime."
+}
