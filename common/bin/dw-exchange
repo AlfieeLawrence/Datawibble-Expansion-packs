@@ -1,0 +1,4 @@
+#!/usr/local/bin/python
+import sys
+from dwpack.exchange import main
+sys.exit(main())
