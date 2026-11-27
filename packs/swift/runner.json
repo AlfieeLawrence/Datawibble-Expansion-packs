@@ -1,0 +1,12 @@
+{
+  "language": "swift",
+  "display_name": "Swift",
+  "file_extension": ".swift",
+  "mimetype": "text/x-swift",
+  "codemirror_mode": "swift",
+  "pygments_lexer": "swift",
+  "banner": "Swift. Each cell runs as a script (swift file.swift); the DW shim is prepended.",
+  "prelude": "/opt/dw/swift/DW.swift",
+  "steps": [["swift", "{file}"]],
+  "env": {"CLANG_MODULE_CACHE_PATH": "/tmp/swift-module-cache"}
+}

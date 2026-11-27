@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "swift",
+  "display_name": "Swift",
+  "version": "1.0.0",
+  "kernel_spec": "swift",
+  "image_component": "kernel-swift",
+  "image_tag": "kernel-swift:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Swift",
+  "magic_names": [
+    "swift"
+  ],
+  "extensions": [
+    ".swift"
+  ],
+  "runners": {
+    ".swift": "swift {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "let rows = try DW.read(\"orders\")   // [[String: Any]]\ntry DW.write(\"totals\", rows)\ntry DW.tempSave(\"totals\")",
+    "notes": "DW is prepended to every cell."
+  },
+  "syntax": {
+    "codemirror_mode": "swift",
+    "pygments_lexer": "swift"
+  },
+  "size_bytes": 0,
+  "notes": "Swift toolchain runs each cell as a script; cells do not share variables."
+}
