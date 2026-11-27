@@ -1,0 +1,6 @@
+{
+  "argv": ["/opt/gems/bin/iruby", "kernel", "{connection_file}"],
+  "display_name": "Ruby",
+  "language": "ruby",
+  "env": {"GEM_HOME": "/opt/gems", "GEM_PATH": "/opt/gems", "RUBYLIB": "/opt/dw/ruby", "IRUBY_SESSION_ADAPTER": "ffi-rzmq"}
+}

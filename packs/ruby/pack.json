@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "ruby",
+  "display_name": "Ruby",
+  "version": "1.0.0",
+  "kernel_spec": "ruby",
+  "image_component": "kernel-ruby",
+  "image_tag": "kernel-ruby:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Ruby",
+  "magic_names": [
+    "ruby"
+  ],
+  "extensions": [
+    ".rb"
+  ],
+  "runners": {
+    ".rb": "ruby {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "require \"dw\"\nrows = DW.read(\"orders\")       # array of hashes\nDW.write(\"totals\", rows)\nDW.temp_save(\"totals\")",
+    "notes": "dw.rb is on RUBYLIB."
+  },
+  "syntax": {
+    "codemirror_mode": "ruby",
+    "pygments_lexer": "ruby"
+  },
+  "size_bytes": 0,
+  "notes": "IRuby kernel on Debian's Ruby."
+}
