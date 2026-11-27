@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "cpp",
+  "display_name": "C++",
+  "version": "1.0.0",
+  "kernel_spec": "cpp",
+  "image_component": "kernel-cpp",
+  "image_tag": "kernel-cpp:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "C++",
+  "magic_names": [
+    "cpp"
+  ],
+  "extensions": [
+    ".cpp",
+    ".cc",
+    ".cxx",
+    ".hpp",
+    ".h"
+  ],
+  "runners": {
+    ".cpp": "g++ -std=c++20 -O2 -I/opt/dw/cpp -o /tmp/dwpack-run {file} && /tmp/dwpack-run",
+    ".cc": "g++ -std=c++20 -O2 -I/opt/dw/cpp -o /tmp/dwpack-run {file} && /tmp/dwpack-run",
+    ".cxx": "g++ -std=c++20 -O2 -I/opt/dw/cpp -o /tmp/dwpack-run {file} && /tmp/dwpack-run"
+  },
+  "client": {
+    "installed": true,
+    "usage": "#include <dw.hpp>\nauto t = dw::read(\"orders\");   // t.columns, t.rows (strings)\ndw::write(\"totals\", t);\ndw::temp_save(\"totals\");",
+    "notes": "Header-only shim in /opt/dw/cpp; each cell is compiled with g++ -std=c++20 and run (statements are wrapped in main())."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-c++src",
+    "pygments_lexer": "cpp"
+  },
+  "size_bytes": 0,
+  "notes": "g++ compiles and runs each cell as a complete program; cells do not share variables."
+}
