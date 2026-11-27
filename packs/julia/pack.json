@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "julia",
+  "display_name": "Julia",
+  "version": "1.0.0",
+  "kernel_spec": "julia-1.12",
+  "image_component": "kernel-julia",
+  "image_tag": "kernel-julia:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Julia",
+  "magic_names": [
+    "julia"
+  ],
+  "extensions": [
+    ".jl"
+  ],
+  "runners": {
+    ".jl": "julia {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "using DW\nrows = DW.read(\"orders\")        # Vector{Dict{String,Any}}\nDW.write(\"totals\", rows)\nDW.temp_save(\"totals\")",
+    "notes": "DW is a standard-library-only package in the shared depot."
+  },
+  "syntax": {
+    "codemirror_mode": "julia",
+    "pygments_lexer": "julia"
+  },
+  "size_bytes": 0,
+  "notes": "IJulia kernel, Julia 1.12."
+}
