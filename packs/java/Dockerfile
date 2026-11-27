@@ -9,7 +9,7 @@ FROM ${JDK_IMAGE} AS jdk
 ARG JJAVA_VERSION
 ARG JJAVA_SHA256
 RUN jlink --add-modules java.se,jdk.jshell,jdk.compiler,jdk.jdi,jdk.jdwp.agent,jdk.unsupported,jdk.zipfs,jdk.crypto.ec,jdk.management,jdk.attach,jdk.httpserver,jdk.net \
-      --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/java
+      --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/jre
 COPY packs/java/client /src
 RUN mkdir -p /out/classes /opt/dw/java \
  && javac --release 11 -d /out/classes /src/dwpack/Dw.java \
@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
 
 FROM dwbase
 USER root
-COPY --from=jdk /opt/java /opt/java
+COPY --from=jdk /opt/jre /opt/java
 COPY --from=jdk /opt/dw/java /opt/dw/java
 COPY --from=jdk /out/kernel /usr/local/share/jupyter/kernels/java
 COPY packs/java/pack.json /etc/dwpack/pack.json

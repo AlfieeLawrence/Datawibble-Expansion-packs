@@ -14,7 +14,7 @@ ARG COURSIER_SHA256
 ARG ALMOND_VERSION
 ARG SCALA_VERSION
 RUN jlink --add-modules java.se,jdk.unsupported,jdk.zipfs,jdk.crypto.ec,jdk.management,jdk.jdi,jdk.httpserver,jdk.net \
-      --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/java
+      --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/jre
 COPY packs/java/client /src
 RUN mkdir -p /out/classes /opt/dw/java \
  && javac --release 11 -d /out/classes /src/dwpack/Dw.java \
@@ -32,7 +32,7 @@ RUN (java -jar /usr/local/share/jupyter/kernels/scala/launcher.jar --help 2>&1 |
 
 FROM dwbase
 USER root
-COPY --from=jdk /opt/java /opt/java
+COPY --from=jdk /opt/jre /opt/java
 COPY --from=jdk /opt/dw /opt/dw
 COPY --from=jdk /usr/local/share/jupyter/kernels/scala /usr/local/share/jupyter/kernels/scala
 COPY --from=jdk --chown=1000:100 /home/pack/.cache/coursier /home/pack/.cache/coursier

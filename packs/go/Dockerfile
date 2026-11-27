@@ -1,17 +1,20 @@
 # syntax=docker/dockerfile:1.7
-# Go pack: the Go toolchain + the GoNB kernel (and goimports, which GoNB uses).
+# Go pack: the Go toolchain + the GoNB kernel (and goimports + gopls, which GoNB uses).
 # GOROOT tests/testdata/docs are removed. The dw shim is served from a local file
 # module proxy, so `import "dwpack.dev/dw"` works offline.
 ARG GO_VERSION=1.27.4
 ARG GONB_VERSION=v0.11.5
 ARG XTOOLS_VERSION=v0.53.0
+ARG GOPLS_VERSION=v0.24.0
 
 FROM golang:${GO_VERSION}-trixie AS gotools
 ARG GONB_VERSION
 ARG XTOOLS_VERSION
+ARG GOPLS_VERSION
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath
 RUN go install "github.com/janpfeifer/gonb@${GONB_VERSION}" \
  && go install "golang.org/x/tools/cmd/goimports@${XTOOLS_VERSION}" \
+ && go install -ldflags="-s -w" "golang.org/x/tools/gopls@${GOPLS_VERSION}" \
  && cd /usr/local/go \
  && rm -rf test doc api misc/cgo misc/ios misc/wasm lib/wasm pkg/obj \
  && find src -type d -name testdata -prune -exec rm -rf {} + \
@@ -21,7 +24,7 @@ RUN go install "github.com/janpfeifer/gonb@${GONB_VERSION}" \
 FROM dwbase
 USER root
 COPY --from=gotools /usr/local/go /usr/local/go
-COPY --from=gotools /go/bin/gonb /go/bin/goimports /usr/local/bin/
+COPY --from=gotools /go/bin/gonb /go/bin/goimports /go/bin/gopls /usr/local/bin/
 COPY packs/go/client/dw /opt/dw/go/dw
 COPY packs/go/mkproxy.py /tmp/mkproxy.py
 COPY packs/go/pack.json /etc/dwpack/pack.json
