@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "go",
+  "display_name": "Go",
+  "version": "1.0.0",
+  "kernel_spec": "gonb",
+  "image_component": "kernel-go",
+  "image_tag": "kernel-go:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Go",
+  "magic_names": [
+    "go"
+  ],
+  "extensions": [
+    ".go"
+  ],
+  "runners": {
+    ".go": "go run {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "import \"dwpack.dev/dw\"\nrows, err := dw.Read(\"orders\")   // []map[string]any\nerr = dw.Write(\"totals\", rows)\nerr = dw.TempSave(\"totals\", \"\")",
+    "notes": "Shim module dwpack.dev/dw is served offline from a local file GOPROXY baked into the image, so the import works in every GoNB cell and in `go run` files."
+  },
+  "syntax": {
+    "codemirror_mode": "text/x-go",
+    "pygments_lexer": "go"
+  },
+  "size_bytes": 0,
+  "notes": "GoNB kernel with the Go toolchain. Third-party modules need internet on the node (go get)."
+}
