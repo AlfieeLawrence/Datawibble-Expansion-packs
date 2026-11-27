@@ -1,0 +1,8 @@
+{
+  "name": "dw",
+  "version": "1.0.0",
+  "description": "DataWibble language pack shim: Parquet table exchange and ~temp tables (token-only).",
+  "license": "MIT",
+  "main": "index.js",
+  "types": "index.d.ts"
+}

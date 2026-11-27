@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "javascript",
+  "display_name": "JavaScript (Node.js)",
+  "version": "1.0.0",
+  "kernel_spec": "jslab",
+  "image_component": "kernel-javascript",
+  "image_tag": "kernel-javascript:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "JavaScript",
+  "magic_names": [
+    "javascript",
+    "node"
+  ],
+  "extensions": [
+    ".js",
+    ".mjs",
+    ".cjs"
+  ],
+  "runners": {
+    ".js": "node {file}",
+    ".mjs": "node {file}",
+    ".cjs": "node {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "const dw = require(\"dw\");\nconst rows = dw.read(\"orders\");     // array of objects\ndw.write(\"totals\", rows);\ndw.tempSave(\"totals\");",
+    "notes": "NODE_PATH points at /opt/dw/node/node_modules."
+  },
+  "syntax": {
+    "codemirror_mode": "javascript",
+    "pygments_lexer": "javascript"
+  },
+  "size_bytes": 0,
+  "notes": "tslab JavaScript kernel on Node.js 24 LTS."
+}
