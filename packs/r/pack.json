@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "r",
+  "display_name": "R",
+  "version": "1.0.0",
+  "kernel_spec": "ir",
+  "image_component": "kernel-r",
+  "image_tag": "kernel-r:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "R",
+  "magic_names": [
+    "r"
+  ],
+  "extensions": [
+    ".r",
+    ".R"
+  ],
+  "runners": {
+    ".r": "Rscript {file}",
+    ".R": "Rscript {file}"
+  },
+  "client": {
+    "installed": true,
+    "usage": "df <- dw_read(\"orders\")      # data.frame\ndw_write(\"totals\", df)\ndw_temp_save(\"totals\")",
+    "notes": "dw_* functions load from Rprofile.site."
+  },
+  "syntax": {
+    "codemirror_mode": "r",
+    "pygments_lexer": "r"
+  },
+  "size_bytes": 0,
+  "notes": "IRkernel on Debian's R."
+}

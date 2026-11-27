@@ -1,0 +1,5 @@
+df <- dw_read("smoke_in")
+out <- data.frame(id = df$id, name = df$name, doubled = df$value * 2)
+dw_write("smoke_out", out)
+dw_temp_save("smoke_out")
+cat("roundtrip ok\n")
