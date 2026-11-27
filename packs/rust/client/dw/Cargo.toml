@@ -1,0 +1,8 @@
+[package]
+name = "dw"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "DataWibble pack shim: exchange tables as Parquet through dw-exchange (std only)."
+
+[dependencies]

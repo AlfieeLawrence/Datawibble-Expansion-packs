@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "rust",
+  "display_name": "Rust",
+  "version": "1.0.0",
+  "kernel_spec": "rust",
+  "image_component": "kernel-rust",
+  "image_tag": "kernel-rust:1.0.0",
+  "minimum_platform_version": "1.4.0",
+  "notebook_language": "Rust",
+  "magic_names": [
+    "rust"
+  ],
+  "extensions": [
+    ".rs"
+  ],
+  "runners": {
+    ".rs": "rustc -O -o /tmp/dwpack-run {file} && /tmp/dwpack-run"
+  },
+  "client": {
+    "installed": true,
+    "usage": ":dep dw = { path = \"/opt/dw/rust/dw\" }\nlet t = dw::read(\"orders\").unwrap();   // t.columns, t.rows\ndw::write(\"totals\", &t).unwrap();\ndw::temp_save(\"totals\", None).unwrap();",
+    "notes": "std-only crate, so it builds offline."
+  },
+  "syntax": {
+    "codemirror_mode": "rust",
+    "pygments_lexer": "rust"
+  },
+  "size_bytes": 0,
+  "notes": "evcxr Jupyter kernel with a minimal Rust toolchain. Extra crates need internet on the node."
+}
