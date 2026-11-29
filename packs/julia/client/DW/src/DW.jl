@@ -12,6 +12,9 @@ Tables move between notebook languages as Parquet files in the shared workspace
 """
 module DW
 
+# DW.read / DW.write shadow Base.read / Base.write inside this module: IO calls
+# below use Base.write explicitly.
+
 const NAME = r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$"
 
 checkname(name::AbstractString) = occursin(NAME, name) ? String(name) : error("DW: invalid table name: $name")
@@ -42,11 +45,11 @@ function parse_csv(text::String)
         c = chars[i]
         if quoted
             if c == '"' && i < length(chars) && chars[i+1] == '"'
-                write(cell, '"'); i += 1
+                Base.write(cell, '"'); i += 1
             elseif c == '"'
                 quoted = false
             else
-                write(cell, c)
+                Base.write(cell, c)
             end
         elseif c == '"'
             quoted = true; any = true
@@ -60,7 +63,7 @@ function parse_csv(text::String)
             end
             row = String[]; any = false
         else
-            write(cell, c); any = true
+            Base.write(cell, c); any = true
         end
         i += 1
     end

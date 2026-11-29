@@ -2,7 +2,8 @@ name: release
 
 # On a tag like v1.0.0: build, smoke-test and bundle every *stable* pack
 # (packs/STATUS.json), plus arm64 when the repository is public, and attach the
-# .dwpack files and their .sha256 to a GitHub Release. In-progress packs appear
+# .dwpack files and one combined SHA256SUMS.txt to a GitHub Release (the build
+# artifacts keep the per-pack .sha256 files). In-progress packs appear
 # as explicit notice jobs and are not attached. bundle.sh refuses any asset of
 # 2 GiB or more (GitHub's limit).
 
@@ -126,18 +127,59 @@ jobs:
           pattern: release-*
           path: assets
           merge-multiple: true
-      - name: Check asset sizes and checksums
+      - name: Verify checksums and sizes (before anything is uploaded)
         run: |
+          set -euo pipefail
           cd assets
           ls -la
-          sha256sum -c *.sha256
-          for f in *.dwpack; do
+          shopt -s nullglob
+          packs=(*.dwpack)
+          [ "${#packs[@]}" -gt 0 ] || { echo "no .dwpack artifacts downloaded"; exit 1; }
+          : > verified.sha256
+          for f in "${packs[@]}"; do
+            # Every .dwpack needs its own .sha256, naming exactly that file.
+            [ -f "$f.sha256" ] || { echo "missing $f.sha256"; exit 1; }
+            [ "$(awk '{print $2}' "$f.sha256")" = "$f" ] || { echo "$f.sha256 names another file"; exit 1; }
+            sha256sum -c "$f.sha256"
             [ "$(stat -c %s "$f")" -lt 2146435072 ] || { echo "$f is too large for a release asset"; exit 1; }
+            sha256sum "$f" >> verified.sha256
           done
+          echo "verified ${#packs[@]} .dwpack file(s)"
       - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          set -eu
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Language packs $TAG" --generate-notes --verify-tag
-          gh release upload "$TAG" assets/*.dwpack assets/*.dwpack.sha256 --clobber
+          gh release upload "$TAG" assets/*.dwpack --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name' > names.txt
+          # Releases carry only .dwpack files and SHA256SUMS.txt: drop per-pack
+          # .sha256 assets left by older publishes.
+          grep -E '[.]sha256$' names.txt | while read -r n; do gh release delete-asset "$TAG" "$n" --yes; done
+          # One SHA256SUMS.txt for every .dwpack on the release: this run's files, plus
+          # the existing lines for packs or arches this run did not rebuild.
+          rm -f old.txt
+          if grep -qx SHA256SUMS.txt names.txt; then gh release download "$TAG" --pattern SHA256SUMS.txt --output old.txt; fi
+          python3 - <<'PY'
+          import os
+          names = {n.strip() for n in open("names.txt") if n.strip().endswith(".dwpack")}
+          sums = {}
+          if os.path.exists("old.txt"):
+              for line in open("old.txt"):
+                  h, _, f = line.strip().partition("  ")
+                  if f in names:
+                      sums[f] = h
+          # This run's entries come from the files verified in the previous step.
+          for line in open("assets/verified.sha256"):
+              h, _, f = line.strip().partition("  ")
+              sums[f] = h
+          missing = sorted(names - sums.keys())
+          if missing:
+              raise SystemExit("no checksum for: " + " ".join(missing))
+          with open("SHA256SUMS.txt", "w") as out:
+              for f in sorted(sums):
+                  out.write(f"{sums[f]}  {f}\n")
+          print(open("SHA256SUMS.txt").read())
+          PY
+          gh release upload "$TAG" SHA256SUMS.txt --clobber

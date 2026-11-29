@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Julia pack: official julialang.org binaries (sha256-checked) + IJulia, precompiled
-# for portable CPU targets into a read-only shared depot. Docs and tests removed.
+# for portable CPU targets into a read-only shared depot. Docs and most tests removed.
 ARG JULIA_VERSION=1.12.7
 ARG JULIA_SHA256_AMD64=4e7e9e776634d24835250de67cde39b0d4af15bc432eb20697e6be6c28ea69e8
 ARG JULIA_SHA256_ARM64=9243c0b524c7f300883240a1ee5ea3916a30e070bff718acf8ccaee31a731ef2
@@ -21,8 +21,11 @@ RUN set -eu; \
     curl -fsSL "https://julialang-s3.julialang.org/bin/linux/${dir}/${minor}/julia-${JULIA_VERSION}-linux-${arch}.tar.gz" -o /tmp/julia.tar.gz; \
     echo "${sha}  /tmp/julia.tar.gz" | sha256sum -c -; \
     mkdir -p /opt/julia; tar -xzf /tmp/julia.tar.gz -C /opt/julia --strip-components=1; rm /tmp/julia.tar.gz; \
-    rm -rf /opt/julia/share/doc /opt/julia/share/man /opt/julia/share/julia/test /opt/julia/share/appdata \
-           /opt/julia/share/applications /opt/julia/share/icons /opt/julia/include
+    rm -rf /opt/julia/share/doc /opt/julia/share/man /opt/julia/share/appdata \
+           /opt/julia/share/applications /opt/julia/share/icons /opt/julia/include; \
+    # Tests go, except test/testhelpers: the REPL stdlib's precompile script includes
+    # testhelpers/FakePTYs.jl when REPL is recompiled for the portable CPU targets.
+    find /opt/julia/share/julia/test -mindepth 1 -maxdepth 1 ! -name testhelpers -exec rm -rf {} +
 COPY packs/julia/env/ /opt/julia-depot/environments/v1.12/
 COPY packs/julia/client/DW /opt/dw/julia/DW
 ENV JULIA_DEPOT_PATH=/opt/julia-depot \
@@ -37,11 +40,13 @@ RUN set -eu; \
       arm64) export JULIA_CPU_TARGET="generic;cortex-a57;thunderx2t99;carmel,clone_all;apple-m1,base(3);neoverse-512tvb,base(3)" ;; \
     esac; \
     julia -e 'using Pkg; \
-      isfile(joinpath(Pkg.project().path |> dirname, "Manifest.toml")) ? Pkg.instantiate() : Pkg.resolve(); \
+      Pkg.Registry.add("General"); \
+      isfile(joinpath(Pkg.project().path |> dirname, "Manifest.toml")) ? Pkg.instantiate() : (Pkg.resolve(); Pkg.instantiate()); \
       Pkg.precompile(); \
       using IJulia; \
       IJulia.installkernel("Julia"; specname = "julia-1.12", env = Dict("JULIA_LOAD_PATH" => ENV["DW_JULIA_LOAD_PATH"])); \
-      Pkg.status()'; \
+      Pkg.status(; mode = Pkg.PKGMODE_MANIFEST)'; \
+    echo "--- Manifest.toml (copy into packs/julia/env/ to pin)"; cat /opt/julia-depot/environments/v1.12/Manifest.toml; \
     JULIA_LOAD_PATH="$DW_JULIA_LOAD_PATH" julia -e 'using IJulia, DW; println("DW ok")'; \
     rm -rf /opt/julia-depot/logs /opt/julia-depot/scratchspaces /opt/julia-depot/clones /opt/julia-depot/registries/*/.git; \
     find /opt/julia-depot/packages -type d \( -name test -o -name docs -o -name examples \) -prune -exec rm -rf {} +; \
@@ -53,8 +58,8 @@ k = json.load(open(p))
 # No --project: the active project stays the user's writable @v1.12 environment, while
 # IJulia is always found through the shared environment listed in JULIA_LOAD_PATH.
 k["argv"] = [a for a in k["argv"] if not a.startswith("--project")]
-# Bind on 0.0.0.0 whatever the starter advertises: see common/dw-kernel-bind.
-k["argv"] = ["/usr/local/bin/dw-kernel-bind", "{connection_file}", "--"] + k["argv"]
+# Bind on 0.0.0.0 and answer the heartbeat while Julia starts: see common/dw-kernel-hb.
+k["argv"] = ["/usr/local/bin/dw-kernel-hb", "{connection_file}", "--"] + k["argv"]
 k["display_name"] = "Julia 1.12"
 json.dump(k, open(p, "w"), indent=1)
 PY
@@ -66,7 +71,7 @@ COPY --from=julia /opt/julia /opt/julia
 COPY --from=julia /opt/julia-depot /opt/julia-depot
 COPY --from=julia /opt/dw/julia /opt/dw/julia
 COPY --from=julia /usr/local/share/jupyter/kernels/julia-1.12 /usr/local/share/jupyter/kernels/julia-1.12
-COPY --chmod=0755 common/dw-kernel-bind /usr/local/bin/dw-kernel-bind
+COPY --chmod=0755 common/dw-kernel-hb /usr/local/bin/dw-kernel-hb
 COPY packs/julia/pack.json /etc/dwpack/pack.json
 COPY packs/julia/THIRD_PARTY_NOTICES.md /usr/share/doc/dwpack/THIRD_PARTY_NOTICES.md
 # The writable per-user depot comes first; IJulia and its precompiled images come from the shared one.

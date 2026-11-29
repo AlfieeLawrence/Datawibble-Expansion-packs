@@ -42,7 +42,7 @@ COPY --from=jdk /opt/dw /opt/dw
 COPY --from=jdk /usr/local/share/jupyter/kernels/scala /usr/local/share/jupyter/kernels/scala
 COPY --from=jdk --chown=1000:100 /home/pack/.cache/coursier /home/pack/.cache/coursier
 COPY --chmod=0755 packs/scala/client/dw-scala-run /usr/local/bin/dw-scala-run
-COPY --chmod=0755 common/dw-kernel-bind /usr/local/bin/dw-kernel-bind
+COPY --chmod=0755 common/dw-kernel-hb /usr/local/bin/dw-kernel-hb
 COPY packs/scala/pack.json /etc/dwpack/pack.json
 COPY packs/scala/THIRD_PARTY_NOTICES.md /usr/share/doc/dwpack/THIRD_PARTY_NOTICES.md
 ENV JAVA_HOME=/opt/java \
@@ -56,8 +56,8 @@ argv = k["argv"]
 argv[0] = "/opt/java/bin/java"
 if "--extra-class-path" not in argv:
     argv += ["--extra-class-path", "/opt/dw/java/dw.jar"]
-# Bind on 0.0.0.0 whatever the starter advertises: see common/dw-kernel-bind.
-k["argv"] = ["/usr/local/bin/dw-kernel-bind", "{connection_file}", "--"] + argv
+# Bind on 0.0.0.0 and answer the heartbeat while the JVM starts: see common/dw-kernel-hb.
+k["argv"] = ["/usr/local/bin/dw-kernel-hb", "{connection_file}", "--"] + argv
 json.dump(k, open(p, "w"), indent=2)
 print(json.dumps(k))
 PY

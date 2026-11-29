@@ -83,9 +83,18 @@ PY
   local check
   check="$(docker exec "$name" python "$WS/.dw/smoke/check.py" "$WS/.dw/exchange/smoke_out.parquet" "$WS/.dw/smoke/api.json" 2>&1 | tail -n 1)"
   local logs; logs="$(docker logs "$name" 2>&1 | tail -n 40)"
-  py - "$id" "$hello" "$rt" "$check" "$t_hello" "$logs" <<'PY'
+  # On a failed hello, record what is running and retry once after 20 s, so a kernel
+  # that was only slow to become responsive can be told apart from one that died.
+  local debug=""
+  if ! printf '%s' "$hello" | grep -q '"ok": true'; then
+    sleep 20
+    debug="$( { echo "--- processes"; docker exec "$name" sh -c 'for p in /proc/[0-9]*; do printf "%s %s\n" "${p#/proc/}" "$(tr "\0" " " < "$p/cmdline" 2>/dev/null | cut -c1-200)"; done' 2>&1;
+               echo "--- retry hello after 20 s"; docker exec "$name" python "$WS/.dw/smoke/client.py" "$WS/.dw/kernels/$id/kernel.json" "$WS/.dw/smoke/hello$ext" --timeout 120 2>&1 | tail -n 3;
+               echo "--- container log"; docker logs "$name" 2>&1 | tail -n 30; } | tail -c 6000)"
+  fi
+  py - "$id" "$hello" "$rt" "$check" "$t_hello" "$logs" "$debug" <<'PY'
 import json, sys
-pid, hello, rt, check, t_hello, logs = sys.argv[1:7]
+pid, hello, rt, check, t_hello, logs, debug = sys.argv[1:8]
 def parse(s):
     try:
         return json.loads(s)
@@ -101,6 +110,8 @@ out = {"ok": ok, "pack": pid, "kernel_info_ok": info_ok, "hello_ok": hello_ok,
        "hello": h, "roundtrip": r, "check": c}
 if not ok:
     out["container_log_tail"] = logs[-3000:]
+    if debug:
+        out["debug"] = debug
 print(json.dumps(out))
 PY
 }

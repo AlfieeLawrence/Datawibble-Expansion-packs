@@ -73,13 +73,13 @@ must allow another pack), otherwise installation is refused. Check with
 
 Download a `.dwpack` from the [Releases](https://github.com/AlfieeLawrence/Datawibble-Expansion-packs/releases)
 page (`<id>-1.0.0-linux-amd64.dwpack` for x86-64 servers, `-linux-arm64` for ARM) and
-check it against the `.sha256` file next to it.
+`SHA256SUMS.txt`, which lists the checksum of every `.dwpack` in the release.
 
 **From the install folder (the supported route in 1.4.0).** Copy the `.dwpack` to the
 server and, in the folder the live install runs from:
 
 ```bash
-sha256sum -c go-1.0.0-linux-amd64.dwpack.sha256
+sha256sum -c --ignore-missing SHA256SUMS.txt   # in the folder with the download
 ./install.sh --yes --with-bundle /path/to/go-1.0.0-linux-amd64.dwpack
 ```
 
@@ -117,8 +117,14 @@ platform issues; the packs do not work around them unless noted.
   the retag is skipped when the target tag already exists.
 - The platform kernel starter rewrites the connection file's `ip` right after starting
   the kernel. Slow-starting kernels (JVM, Julia, .NET) then try to bind to the
-  advertised hostname and die. The scala, julia and dotnet packs start their kernel
-  through `common/dw-kernel-bind`, which binds `0.0.0.0` on the same ports.
+  advertised hostname and die. The dotnet pack starts its kernel through
+  `common/dw-kernel-bind`, which binds `0.0.0.0` on the same ports.
+- The relay (jupyter_client 8.x without a KernelManager) treats the first heartbeat
+  ping not answered within 1 s as kernel death, so a kernel that needs a few seconds
+  to open its sockets fails its first cell ("Kernel died before replying to
+  kernel_info"). The scala and julia packs start through `common/dw-kernel-hb`, which
+  also binds `0.0.0.0` and answers the heartbeat while the kernel process is running;
+  readiness is still the kernel's own `kernel_info` reply.
 - Pack cells only show `stream` output and errors; `execute_result` / `display_data`
   (last-expression values, rich tables, plots) are dropped, and the relay waits at most
   30 s for a cold kernel. Print results explicitly.
@@ -144,8 +150,9 @@ and are switched to `stable` once they build and smoke-test in CI.
   runners when the repository is public. Run every pack by hand with
   *Actions → build → Run workflow* (`packs: all`).
 - [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on a `v*`
-  tag: builds and smoke-tests every stable pack and attaches each `.dwpack` and
-  `.sha256` to the GitHub Release (each asset is checked to be under 2 GiB). To publish
+  tag: builds and smoke-tests every stable pack and attaches each `.dwpack` plus one
+  combined `SHA256SUMS.txt` to the GitHub Release (each asset is checked to be under
+  2 GiB; the build artifacts keep a per-pack `.sha256`). To publish
   an existing tag again, or for one architecture only, use *Actions → release → Run
   workflow* with `tag` and `arches` (`amd64 arm64`, `amd64` or `arm64`).
 

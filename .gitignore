@@ -4,3 +4,4 @@ dist/
 *.tar.zst
 .smoke/
 .logs/
+__pycache__/
