@@ -34,19 +34,21 @@ ENV JULIA_DEPOT_PATH=/opt/julia-depot \
     JULIA_PKG_PRECOMPILE_AUTO=0 \
     DW_JULIA_LOAD_PATH=@:@v#.#:/opt/julia-depot/environments/v1.12:@stdlib:/opt/dw/julia \
     PATH=/opt/julia/bin:$PATH
+# Two processes: Pkg (registry, instantiate from the pinned Manifest.toml) runs with
+# the default CPU target and no precompilation; loading IJulia in a fresh process then
+# precompiles it for the portable targets. Loading Pkg under JULIA_CPU_TARGET
+# recompiles the stdlibs in that session and ZMQ then fails to precompile.
 RUN set -eu; \
+    julia -e 'using Pkg; \
+      Pkg.Registry.add("General"); \
+      isfile(joinpath(dirname(Pkg.project().path), "Manifest.toml")) ? Pkg.instantiate() : (Pkg.resolve(); Pkg.instantiate()); \
+      Pkg.status(; mode = Pkg.PKGMODE_MANIFEST)'; \
     case "$TARGETARCH" in \
       amd64) export JULIA_CPU_TARGET="generic;sandybridge,-xsaveopt,clone_all;haswell,-rdrnd,base(1);x86-64-v4,-rdrnd,base(1)" ;; \
       arm64) export JULIA_CPU_TARGET="generic;cortex-a57;thunderx2t99;carmel,clone_all;apple-m1,base(3);neoverse-512tvb,base(3)" ;; \
     esac; \
-    julia -e 'using Pkg; \
-      Pkg.Registry.add("General"); \
-      isfile(joinpath(Pkg.project().path |> dirname, "Manifest.toml")) ? Pkg.instantiate() : (Pkg.resolve(); Pkg.instantiate()); \
-      Pkg.precompile(); \
-      using IJulia; \
-      IJulia.installkernel("Julia"; specname = "julia-1.12", env = Dict("JULIA_LOAD_PATH" => ENV["DW_JULIA_LOAD_PATH"])); \
-      Pkg.status(; mode = Pkg.PKGMODE_MANIFEST)'; \
-    echo "--- Manifest.toml (copy into packs/julia/env/ to pin)"; cat /opt/julia-depot/environments/v1.12/Manifest.toml; \
+    julia -e 'using IJulia; \
+      IJulia.installkernel("Julia"; specname = "julia-1.12", env = Dict("JULIA_LOAD_PATH" => ENV["DW_JULIA_LOAD_PATH"]))'; \
     JULIA_LOAD_PATH="$DW_JULIA_LOAD_PATH" julia -e 'using IJulia, DW; println("DW ok")'; \
     rm -rf /opt/julia-depot/logs /opt/julia-depot/scratchspaces /opt/julia-depot/clones /opt/julia-depot/registries/*/.git; \
     find /opt/julia-depot/packages -type d \( -name test -o -name docs -o -name examples \) -prune -exec rm -rf {} +; \
