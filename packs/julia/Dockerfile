@@ -53,6 +53,8 @@ k = json.load(open(p))
 # No --project: the active project stays the user's writable @v1.12 environment, while
 # IJulia is always found through the shared environment listed in JULIA_LOAD_PATH.
 k["argv"] = [a for a in k["argv"] if not a.startswith("--project")]
+# Bind on 0.0.0.0 whatever the starter advertises: see common/dw-kernel-bind.
+k["argv"] = ["/usr/local/bin/dw-kernel-bind", "{connection_file}", "--"] + k["argv"]
 k["display_name"] = "Julia 1.12"
 json.dump(k, open(p, "w"), indent=1)
 PY
@@ -64,6 +66,7 @@ COPY --from=julia /opt/julia /opt/julia
 COPY --from=julia /opt/julia-depot /opt/julia-depot
 COPY --from=julia /opt/dw/julia /opt/dw/julia
 COPY --from=julia /usr/local/share/jupyter/kernels/julia-1.12 /usr/local/share/jupyter/kernels/julia-1.12
+COPY --chmod=0755 common/dw-kernel-bind /usr/local/bin/dw-kernel-bind
 COPY packs/julia/pack.json /etc/dwpack/pack.json
 COPY packs/julia/THIRD_PARTY_NOTICES.md /usr/share/doc/dwpack/THIRD_PARTY_NOTICES.md
 # The writable per-user depot comes first; IJulia and its precompiled images come from the shared one.

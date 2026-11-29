@@ -24,6 +24,7 @@ RUN apt-get update \
 COPY --from=runtime /usr/share/dotnet /usr/share/dotnet
 COPY --from=tool /opt/dotnet-tools /opt/dotnet-tools
 COPY packs/dotnet/client/Dw.csx /opt/dw/dotnet/Dw.csx
+COPY --chmod=0755 common/dw-kernel-bind /usr/local/bin/dw-kernel-bind
 COPY packs/dotnet/kernel/kernel.json /usr/local/share/jupyter/kernels/.net-csharp/kernel.json
 COPY packs/dotnet/pack.json /etc/dwpack/pack.json
 COPY packs/dotnet/THIRD_PARTY_NOTICES.md /usr/share/doc/dwpack/THIRD_PARTY_NOTICES.md

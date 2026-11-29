@@ -1,5 +1,8 @@
 {
   "argv": [
+    "/usr/local/bin/dw-kernel-bind",
+    "{connection_file}",
+    "--",
     "/opt/dotnet-tools/dotnet-interactive",
     "jupyter",
     "--default-kernel",

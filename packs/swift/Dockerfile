@@ -36,6 +36,7 @@ FROM dwbase
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libc6-dev libgcc-14-dev libstdc++-14-dev libcurl4t64 libxml2 tzdata \
+      libncurses6 libtinfo6 libedit2 libsqlite3-0 zlib1g libuuid1 \
  && dwpack-slim
 COPY --from=swift /opt/swift /opt/swift
 COPY packs/swift/client/DW.swift /opt/dw/swift/DW.swift
@@ -44,6 +45,13 @@ COPY packs/swift/kernel/ /usr/local/share/jupyter/kernels/swift/
 COPY packs/swift/pack.json /etc/dwpack/pack.json
 COPY packs/swift/THIRD_PARTY_NOTICES.md /usr/share/doc/dwpack/THIRD_PARTY_NOTICES.md
 ENV PATH=/opt/swift/usr/bin:$PATH
+# Fail with the full list of unresolved system libraries, not just the first one. The
+# toolchain's own libraries are found through relative rpaths, so put their dirs on the path.
+RUN set -eu; \
+    missing="$( { find /opt/swift/usr/bin -maxdepth 1 -type f; find /opt/swift/usr/lib -type f -name '*.so*'; } \
+      | LD_LIBRARY_PATH=/opt/swift/usr/lib:/opt/swift/usr/lib/swift/linux:/opt/swift/usr/lib/swift/host \
+        xargs -r ldd 2>/dev/null | awk '/=> not found/ {print $1}' | sort -u)"; \
+    if [ -n "$missing" ]; then echo "missing shared libraries:"; echo "$missing"; exit 1; fi
 RUN cat /opt/dw/swift/DW.swift > /tmp/t.swift \
  && printf 'let _ = DW.number("1")\nprint("swift ok")\n' >> /tmp/t.swift \
  && su pack -s /bin/sh -c 'CLANG_MODULE_CACHE_PATH=/tmp/smc swift /tmp/t.swift' \

@@ -1,0 +1,44 @@
+#!/bin/sh
+# dw-kernel-bind CONNECTION_FILE -- KERNEL_ARGV...
+#
+# Start a kernel on a private copy of its connection file with ip=0.0.0.0.
+#
+# The platform starter (start-kernel.py) launches the kernel and then, as soon
+# as Popen returns, rewrites the connection file's "ip" to the container name
+# so the notebook relay in another container can reach it. Python kernels have
+# bound their sockets by then. Slow-starting runtimes (JVM, Julia, .NET) read
+# the file afterwards and try to bind ZeroMQ to the advertised name, then exit
+# ("kernel died before replying to kernel_info"). Binding 0.0.0.0 on the same
+# ports and key keeps the advertised file valid for clients.
+#
+# Every argument equal to CONNECTION_FILE (or --connection-file=CONNECTION_FILE)
+# in KERNEL_ARGV is replaced with the private copy.
+set -eu
+[ $# -ge 3 ] && [ "$2" = "--" ] || { echo "usage: dw-kernel-bind CONNECTION_FILE -- KERNEL_ARGV..." >&2; exit 2; }
+conn="$1"; shift 2
+copy="$(mktemp /tmp/dw-kernel-conn.XXXXXX)"
+python - "$conn" "$copy" <<'PY'
+import json, sys, time
+src, dst = sys.argv[1], sys.argv[2]
+for _ in range(100):  # the starter may be rewriting the file right now
+    try:
+        d = json.load(open(src, encoding="utf-8"))
+        break
+    except (OSError, ValueError):
+        time.sleep(0.05)
+else:
+    sys.exit("dw-kernel-bind: cannot read " + src)
+d["ip"] = "0.0.0.0"
+with open(dst, "w", encoding="utf-8") as f:
+    json.dump(d, f)
+PY
+first=1
+for a in "$@"; do
+  if [ "$first" = 1 ]; then set --; first=0; fi
+  case "$a" in
+    "$conn") set -- "$@" "$copy" ;;
+    "--connection-file=$conn") set -- "$@" "--connection-file=$copy" ;;
+    *) set -- "$@" "$a" ;;
+  esac
+done
+exec "$@"
