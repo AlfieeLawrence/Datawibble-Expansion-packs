@@ -57,6 +57,14 @@ while IFS= read -r df; do
   while read -r _ img _rest; do
     [ "${img#--platform=}" = "$img" ] || read -r img _rest <<< "$_rest"
     img="$(resolve_arg "$df" "$img")"
+    # A per-arch stage choice (FROM name-${TARGETARCH}) must name a stage for every arch we build.
+    if [[ "$img" == *'${TARGETARCH}'* ]]; then
+      for arch in amd64 arm64; do
+        stage="${img//\$\{TARGETARCH\}/$arch}"
+        grep -qiE "^FROM[[:space:]]+.*[[:space:]]AS[[:space:]]+$stage\b" "$df" || { echo "LEAK $df: FROM $img has no $stage stage"; hits=$((hits+1)); }
+      done
+      continue
+    fi
     case "$img" in
       dwbase|scratch|*:*|*@sha256:*) ;;
       *) grep -qiE "^FROM[[:space:]]+.*[[:space:]]AS[[:space:]]+$img\b" "$df" || { echo "LEAK $df: FROM $img is not pinned"; hits=$((hits+1)); } ;;

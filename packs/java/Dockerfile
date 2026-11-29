@@ -1,11 +1,16 @@
 # syntax=docker/dockerfile:1.7
 # Java pack: JJava (JShell-based Jupyter kernel) on a jlink-trimmed Temurin 21 runtime
 # that keeps the compiler and JShell modules (needed for cells and `java File.java`).
-ARG JDK_IMAGE=eclipse-temurin:21.0.13.1_2-jdk-noble
+# Temurin 21.0.13: the .1 respin is only published for amd64, so each arch pins its own
+# build (the same pair the upstream 21-jdk-noble tag points at).
+ARG JDK_IMAGE_AMD64=eclipse-temurin:21.0.13.1_2-jdk-noble
+ARG JDK_IMAGE_ARM64=eclipse-temurin:21.0.13_9-jdk-noble
 ARG JJAVA_VERSION=1.0-a8
 ARG JJAVA_SHA256=1c58fd09720578aec57321d812f613f1a133634cee783b01a02acfac9497ee82
 
-FROM ${JDK_IMAGE} AS jdk
+FROM ${JDK_IMAGE_AMD64} AS jdk-amd64
+FROM ${JDK_IMAGE_ARM64} AS jdk-arm64
+FROM jdk-${TARGETARCH} AS jdk
 ARG JJAVA_VERSION
 ARG JJAVA_SHA256
 RUN jlink --add-modules java.se,jdk.jshell,jdk.compiler,jdk.jdi,jdk.jdwp.agent,jdk.unsupported,jdk.zipfs,jdk.crypto.ec,jdk.management,jdk.attach,jdk.httpserver,jdk.net \

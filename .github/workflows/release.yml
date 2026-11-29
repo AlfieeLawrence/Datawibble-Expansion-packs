@@ -14,6 +14,9 @@ on:
       tag:
         description: Existing tag to (re)publish
         required: true
+      arches:
+        description: 'Architectures to build and attach: "amd64 arm64", "amd64" or "arm64"'
+        default: amd64 arm64
 
 permissions:
   contents: write
@@ -27,6 +30,7 @@ jobs:
     outputs:
       packs: ${{ steps.packs.outputs.packs }}
       deferred: ${{ steps.packs.outputs.deferred }}
+      arches: ${{ steps.arches.outputs.arches }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,6 +38,22 @@ jobs:
       - run: python3 scripts/validate.py && bash scripts/leaks.sh && GITLEAKS=1 bash scripts/secrets-scan.sh
       - id: packs
         run: python3 scripts/ci-packs.py "$(bash scripts/changed-packs.sh '')" | tee -a "$GITHUB_OUTPUT"
+      - id: arches
+        # arm64 runners are only free for public repositories.
+        env:
+          INPUT: ${{ github.event.inputs.arches }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -eu
+          want="${INPUT:-amd64 arm64}"
+          out=()
+          for a in $want; do
+            case "$a" in amd64|arm64) ;; *) echo "unknown arch: $a" >&2; exit 1 ;; esac
+            if [ "$a" = arm64 ] && [ "$PRIVATE" = true ]; then echo "::notice::arm64 skipped (private repository)"; continue; fi
+            out+=("$a")
+          done
+          [ "${#out[@]}" -gt 0 ] || { echo "no architectures to build" >&2; exit 1; }
+          python3 -c 'import json,sys; print("arches=" + json.dumps(sys.argv[1:]))' "${out[@]}" | tee -a "$GITHUB_OUTPUT"
 
   in-progress:
     needs: list
@@ -60,9 +80,7 @@ jobs:
       fail-fast: false
       matrix:
         id: ${{ fromJSON(needs.list.outputs.packs) }}
-        arch: [amd64, arm64]
-        exclude:
-          - arch: ${{ github.event.repository.private && 'arm64' || 'none' }}
+        arch: ${{ fromJSON(needs.list.outputs.arches) }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     name: ${{ matrix.id }} (${{ matrix.arch }})
     timeout-minutes: 150
