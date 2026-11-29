@@ -93,7 +93,8 @@ def parse(s):
         return {"ok": False, "raw": s[-3000:]}
 h, r, c = parse(hello), parse(rt), parse(check)
 hello_ok = bool(h.get("ok")) and f"hello from {pid}" in (h.get("output") or "")
-info_ok = (h.get("kernel_info") or {}).get("status") == "ok"
+info = h.get("kernel_info") or {}
+info_ok = bool(info.get("protocol_version") or info.get("implementation"))
 ok = hello_ok and info_ok and bool(r.get("ok")) and "roundtrip ok" in (r.get("output") or "") and bool(c.get("ok"))
 out = {"ok": ok, "pack": pid, "kernel_info_ok": info_ok, "hello_ok": hello_ok,
        "roundtrip_ok": bool(r.get("ok")) and bool(c.get("ok")), "seconds_to_first_output": int(t_hello),

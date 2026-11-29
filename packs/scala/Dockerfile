@@ -56,6 +56,7 @@ print(json.dumps(k))
 PY
 RUN printf 'println("scala run ok " + classOf[dwpack.Dw].getName)\n' > /tmp/t.scala \
  && su pack -s /bin/sh -c 'dw-scala-run /tmp/t.scala' && rm /tmp/t.scala \
+ && chmod -R a+rX /usr/local/share/jupyter /opt/dw \
  && jupyter kernelspec list | grep -qE '^\s+scala\s' \
  && dwpack-slim
 USER 1000:100

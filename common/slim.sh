@@ -14,3 +14,7 @@ if [ -d /usr/share/locale ]; then
   find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'locale.alias' -exec rm -rf {} +
 fi
 find / -xdev -depth -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
+# Kernelspecs and shims are installed as root; the sidecar runs as uid 1000.
+for d in /usr/local/share/jupyter /opt/dw /usr/local/share/dwpack; do
+  [ -d "$d" ] && chmod -R a+rX "$d"
+done
