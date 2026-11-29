@@ -71,34 +71,69 @@ The licence must include the **`language_packs`** feature (and `language_packs_m
 must allow another pack), otherwise installation is refused. Check with
 `dw-license status` on the server or in Settings.
 
-**From the install folder (recommended).** Copy the `.dwpack` to the server and,
-in the folder the live install runs from:
+Download a `.dwpack` from the [Releases](https://github.com/AlfieeLawrence/Datawibble-Expansion-packs/releases)
+page (`<id>-1.0.0-linux-amd64.dwpack` for x86-64 servers, `-linux-arm64` for ARM) and
+check it against the `.sha256` file next to it.
+
+**From the install folder (the supported route in 1.4.0).** Copy the `.dwpack` to the
+server and, in the folder the live install runs from:
 
 ```bash
-./install.sh --yes --with-bundle /path/to/r-1.0.0.dwpack
+sha256sum -c go-1.0.0-linux-amd64.dwpack.sha256
+./install.sh --yes --with-bundle /path/to/go-1.0.0-linux-amd64.dwpack
 ```
 
 This verifies the checksums, loads `kernel-<id>`, retags it for the install and
-runs the licence-gated pack install. (Use `--with-bundle`; `--with-pack` in 1.4.0
-is parsed as a pack id, see the gaps below.)
+runs the licence-gated pack install. Needs `zstd` on the server.
 
-**From the web UI.** Settings → Language packs → upload the `.dwpack`, or put it in
-the server's packs folder and pick it in the server browser, then install/activate
-the pack. See the known gaps below if an upload does not activate.
+> **Use `--with-bundle`, not `--with-pack`.** The 1.4.0 `install.sh` help text lists
+> `--with-pack <file.dwpack>`, but the option parser has no case for it: it is caught by
+> the generic `--with-<id>` rule, so it tries to install a pack called `pack` and treats
+> the file path as the licence path. `--with-bundle <file>` and `--with-bundle=<file>`
+> work.
+
+**From the web UI.** Settings → Language packs → upload, or the server browser. In 1.4.0
+this route does not work on a standard install (the API sees the install folder
+read-only and hands the broker a temp path it cannot read; see below), so use
+`install.sh --with-bundle`.
 
 Then use the pack's magic in a notebook cell, e.g.
 
 ```
-%%r
-df <- dw_read("orders")
+%%go
+fmt.Println("hello from Go")
 ```
+
+## Known DataWibble 1.4.0 gaps
+
+Found while building these packs against DataWibble 1.4.0 (commit `47fb76e`). They are
+platform issues; the packs do not work around them unless noted.
+
+- `install.sh --with-pack` is parsed as pack id `pack` (see above).
+- Web UI upload and server-browser install fail: uploads and `packs/packs.d` fragments
+  are written under the install folder, which the API mounts read-only; image archives
+  are extracted in the API's own temp directory, which the docker broker refuses to read.
+- Loading a newer `.dwpack` for a pack that is already installed keeps the old image:
+  the retag is skipped when the target tag already exists.
+- The platform kernel starter rewrites the connection file's `ip` right after starting
+  the kernel. Slow-starting kernels (JVM, Julia, .NET) then try to bind to the
+  advertised hostname and die. The scala, julia and dotnet packs start their kernel
+  through `common/dw-kernel-bind`, which binds `0.0.0.0` on the same ports.
+- Pack cells only show `stream` output and errors; `execute_result` / `display_data`
+  (last-expression values, rich tables, plots) are dropped, and the relay waits at most
+  30 s for a cold kernel. Print results explicitly.
+- The kernel token only reaches `/api/temp/` and `/api/storage/`, so the shims exchange
+  data through Parquet and `~temp`, not SQL connections.
+- No port is published for sidecar dev servers (webdev can build, not serve).
+- A pack magic that matches an IPython built-in (`%%javascript`, `%%ruby`, …) replaces it
+  without a warning.
 
 ## CI (GitHub Actions)
 
 Which packs CI builds is recorded in [`packs/STATUS.json`](packs/STATUS.json):
 `stable` packs are built, smoke-tested and uploaded; `in-progress` packs still
 appear in the matrix as an explicit notice job (they are never silently skipped)
-and are re-enabled once they pass locally.
+and are switched to `stable` once they build and smoke-test in CI.
 
 - [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on pushes to
   `main` and on pull requests: validates every `pack.json`, runs the leak and secret
@@ -109,8 +144,10 @@ and are re-enabled once they pass locally.
   runners when the repository is public. Run every pack by hand with
   *Actions → build → Run workflow* (`packs: all`).
 - [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on a `v*`
-  tag: builds and smoke-tests every pack and attaches each `.dwpack` and `.sha256`
-  to the GitHub Release (each asset is checked to be under 2 GiB).
+  tag: builds and smoke-tests every stable pack and attaches each `.dwpack` and
+  `.sha256` to the GitHub Release (each asset is checked to be under 2 GiB). To publish
+  an existing tag again, or for one architecture only, use *Actions → release → Run
+  workflow* with `tag` and `arches` (`amd64 arm64`, `amd64` or `arm64`).
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
