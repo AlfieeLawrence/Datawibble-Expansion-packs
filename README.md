@@ -95,6 +95,11 @@ df <- dw_read("orders")
 
 ## CI (GitHub Actions)
 
+Which packs CI builds is recorded in [`packs/STATUS.json`](packs/STATUS.json):
+`stable` packs are built, smoke-tested and uploaded; `in-progress` packs still
+appear in the matrix as an explicit notice job (they are never silently skipped)
+and are re-enabled once they pass locally.
+
 - [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on pushes to
   `main` and on pull requests: validates every `pack.json`, runs the leak and secret
   scans, works out which packs changed (`scripts/changed-packs.sh`; changes to

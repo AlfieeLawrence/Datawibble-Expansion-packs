@@ -1,0 +1,18 @@
+{
+  "c":            {"ci": "stable"},
+  "cpp":          {"ci": "stable"},
+  "javascript":   {"ci": "stable"},
+  "typescript":   {"ci": "stable"},
+  "java":         {"ci": "stable"},
+  "go":           {"ci": "stable"},
+  "php":          {"ci": "stable"},
+  "webdev":       {"ci": "stable"},
+  "ruby":         {"ci": "stable"},
+  "r":            {"ci": "stable"},
+  "rust":         {"ci": "stable"},
+  "scala":        {"ci": "in-progress", "reason": "Smoke test fails: the Almond kernel dies before replying to kernel_info."},
+  "swift":        {"ci": "in-progress", "reason": "Build fails: the runtime image is missing libncurses.so.6."},
+  "julia":        {"ci": "in-progress", "reason": "Not yet built and smoke-tested on the development machine."},
+  "dotnet":       {"ci": "in-progress", "reason": "Not yet built and smoke-tested on the development machine."},
+  "octave":       {"ci": "in-progress", "reason": "Not yet built and smoke-tested on the development machine."}
+}

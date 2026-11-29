@@ -2,8 +2,11 @@ name: build
 
 # Builds, smoke-tests and bundles each language pack that a push or pull request
 # touches (scripts/changed-packs.sh), and uploads the .dwpack as an artifact.
-# amd64 on every run; arm64 on GitHub's arm runners when the repository is public
-# (free there). Run "all" by hand from the Actions tab (workflow_dispatch).
+# Only packs marked "stable" in packs/STATUS.json are built. Packs marked
+# "in-progress" still appear in the matrix as an explicit notice job (they are
+# never silently skipped). amd64 on every run; arm64 on GitHub's arm runners
+# when the repository is public (free there). Run "all" by hand from the
+# Actions tab (workflow_dispatch).
 
 on:
   push:
@@ -32,6 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       packs: ${{ steps.packs.outputs.packs }}
+      deferred: ${{ steps.packs.outputs.deferred }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -60,7 +64,31 @@ jobs:
           else
             packs="$(bash scripts/changed-packs.sh "$BEFORE" HEAD)"
           fi
-          echo "packs=$packs" | tee -a "$GITHUB_OUTPUT"
+          python3 scripts/ci-packs.py "$packs" | tee -a "$GITHUB_OUTPUT"
+
+  in-progress:
+    needs: checks
+    if: needs.checks.outputs.deferred != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.checks.outputs.deferred) }}
+    name: ${{ matrix.id }} (in progress)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Pack is in progress, not built in this run
+        env:
+          ID: ${{ matrix.id }}
+          REASON: ${{ matrix.reason }}
+        run: |
+          echo "::notice title=${ID} is in progress::${REASON}"
+          {
+            echo "### ${ID} — in progress"
+            echo
+            echo "${REASON}"
+            echo
+            echo "This pack is listed in \`packs/STATUS.json\` as \`in-progress\`, so this run does not build, smoke-test, or attach a .dwpack for it. It will be re-enabled in CI once it passes locally."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   pack:
     needs: checks

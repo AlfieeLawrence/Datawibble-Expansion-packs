@@ -1,8 +1,10 @@
 name: release
 
-# On a tag like v1.0.0: build, smoke-test and bundle every pack (amd64, plus arm64
-# when the repository is public) and attach the .dwpack files and their .sha256 to
-# a GitHub Release. bundle.sh refuses any asset of 2 GiB or more (GitHub's limit).
+# On a tag like v1.0.0: build, smoke-test and bundle every *stable* pack
+# (packs/STATUS.json), plus arm64 when the repository is public, and attach the
+# .dwpack files and their .sha256 to a GitHub Release. In-progress packs appear
+# as explicit notice jobs and are not attached. bundle.sh refuses any asset of
+# 2 GiB or more (GitHub's limit).
 
 on:
   push:
@@ -24,16 +26,36 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       packs: ${{ steps.packs.outputs.packs }}
+      deferred: ${{ steps.packs.outputs.deferred }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
       - run: python3 scripts/validate.py && bash scripts/leaks.sh && GITLEAKS=1 bash scripts/secrets-scan.sh
       - id: packs
-        run: echo "packs=$(bash scripts/changed-packs.sh '')" | tee -a "$GITHUB_OUTPUT"
+        run: python3 scripts/ci-packs.py "$(bash scripts/changed-packs.sh '')" | tee -a "$GITHUB_OUTPUT"
+
+  in-progress:
+    needs: list
+    if: needs.list.outputs.deferred != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list.outputs.deferred) }}
+    name: ${{ matrix.id }} (in progress)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Pack is in progress, not attached to this release
+        env:
+          ID: ${{ matrix.id }}
+          REASON: ${{ matrix.reason }}
+        run: |
+          echo "::notice title=${ID} is in progress::${REASON}"
+          echo "${ID}: ${REASON} (not attached to this release)"
 
   pack:
     needs: list
+    if: needs.list.outputs.packs != '[]'
     strategy:
       fail-fast: false
       matrix:
