@@ -12,7 +12,7 @@
   "rust":         {"ci": "stable"},
   "scala":        {"ci": "stable"},
   "swift":        {"ci": "stable"},
-  "julia":        {"ci": "in-progress", "reason": "Not yet built and smoke-tested on the development machine."},
+  "julia":        {"ci": "stable"},
   "dotnet":       {"ci": "stable"},
   "octave":       {"ci": "stable"}
 }
