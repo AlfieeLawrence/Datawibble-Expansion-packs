@@ -19,8 +19,8 @@
   },
   "client": {
     "installed": true,
-    "usage": ":dep dw = { path = \"/opt/dw/rust/dw\" }\nlet t = dw::read(\"orders\").unwrap();   // t.columns, t.rows\ndw::write(\"totals\", &t).unwrap();\ndw::temp_save(\"totals\", None).unwrap();",
-    "notes": "std-only crate, so it builds offline."
+    "usage": ":dep dw = { path = \"/opt/dw/rust/dw\" }\nlet t: dw::Table = dw::read(\"orders\").unwrap();   // t.columns, t.rows\ndw::write(\"totals\", &t).unwrap();\ndw::temp_save(\"totals\", None).unwrap();",
+    "notes": "std-only crate, so it builds offline. In the cell that runs `:dep`, give `let` bindings explicit types (evcxr cannot infer types from a crate it is still loading)."
   },
   "syntax": {
     "codemirror_mode": "rust",
